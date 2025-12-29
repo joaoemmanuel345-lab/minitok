@@ -1,0 +1,243 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+<meta charset="UTF-8">
+<title>MiniTok</title>
+
+<style>
+body {
+  margin: 0;
+  font-family: Arial, sans-serif;
+  background: black;
+  color: white;
+}
+
+/* LOGIN */
+#login {
+  height: 100vh;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+}
+#login div {
+  background: #111;
+  padding: 20px;
+  border-radius: 10px;
+  text-align: center;
+}
+#login input {
+  padding: 10px;
+  width: 100%;
+  margin-bottom: 10px;
+}
+#login button {
+  padding: 10px;
+  width: 100%;
+  background: red;
+  color: white;
+  border: none;
+}
+
+/* POSTAR */
+#postar {
+  background: #111;
+  padding: 10px;
+  display: flex;
+  gap: 5px;
+  flex-wrap: wrap;
+}
+#postar input, #postar select {
+  padding: 8px;
+  font-size: 14px;
+}
+#postar input[type="text"] {
+  flex: 1;
+}
+#postar button {
+  background: red;
+  color: white;
+  border: none;
+  padding: 8px 12px;
+  border-radius: 5px;
+}
+
+/* FILTRO */
+#filtro {
+  padding: 10px;
+  text-align: center;
+  background: #000;
+}
+#filtro button {
+  margin: 3px;
+  padding: 6px 10px;
+  background: #222;
+  color: white;
+  border: 1px solid #444;
+}
+
+/* FEED */
+.video {
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+  border-bottom: 1px solid #333;
+  text-align: center;
+  padding: 20px;
+}
+.autor {
+  font-size: 14px;
+  color: #aaa;
+}
+.categoria {
+  font-size: 13px;
+  color: #888;
+}
+.video img {
+  max-width: 90%;
+  max-height: 60vh;
+  border-radius: 10px;
+  margin: 10px 0;
+}
+.video h1 {
+  font-size: 20px;
+}
+.video button {
+  background: red;
+  color: white;
+  border: none;
+  padding: 10px 20px;
+  font-size: 18px;
+  border-radius: 20px;
+}
+</style>
+</head>
+
+<body>
+
+<!-- LOGIN -->
+<div id="login">
+  <div>
+    <h2>Entrar</h2>
+    <input id="nomeUser" placeholder="Seu nome">
+    <button onclick="entrar()">Entrar</button>
+  </div>
+</div>
+
+<!-- APP -->
+<div id="app" style="display:none;">
+
+  <div id="postar">
+    <input id="novoTexto" type="text" placeholder="Digite seu post">
+    <select id="novaCategoria">
+      <option>Programação</option>
+      <option>Games</option>
+      <option>Design</option>
+      <option>Estudos</option>
+    </select>
+    <input type="file" id="imagem" accept="image/*">
+    <button onclick="novoPost()">Postar</button>
+  </div>
+
+  <div id="filtro">
+    <button onclick="filtrar('Todos')">Todos</button>
+    <button onclick="filtrar('Programação')">Programação</button>
+    <button onclick="filtrar('Games')">Games</button>
+    <button onclick="filtrar('Design')">Design</button>
+    <button onclick="filtrar('Estudos')">Estudos</button>
+  </div>
+
+  <div id="feed"></div>
+
+</div>
+
+<script>
+let usuario = localStorage.getItem("usuario");
+let posts = JSON.parse(localStorage.getItem("posts")) || [];
+let categoriaAtual = "Todos";
+
+const loginDiv = document.getElementById("login");
+const appDiv = document.getElementById("app");
+const feed = document.getElementById("feed");
+
+if (usuario) {
+  loginDiv.style.display = "none";
+  appDiv.style.display = "block";
+  render();
+}
+
+function entrar() {
+  let nome = document.getElementById("nomeUser").value;
+  if (nome.trim() === "") return;
+  localStorage.setItem("usuario", nome);
+  location.reload();
+}
+
+function salvar() {
+  localStorage.setItem("posts", JSON.stringify(posts));
+}
+
+function filtrar(cat) {
+  categoriaAtual = cat;
+  render();
+}
+
+function render() {
+  feed.innerHTML = "";
+  posts.forEach((post, i) => {
+    if (categoriaAtual !== "Todos" && post.categoria !== categoriaAtual) return;
+
+    let div = document.createElement("div");
+    div.className = "video";
+    div.innerHTML = `
+      <div class="autor">@${post.autor}</div>
+      <div class="categoria">${post.categoria}</div>
+      ${post.imagem ? `<img src="${post.imagem}">` : ""}
+      <h1>${post.texto}</h1>
+      <button onclick="curtir(${i})">❤️ ${post.likes}</button>
+    `;
+    feed.appendChild(div);
+  });
+}
+
+function curtir(i) {
+  posts[i].likes++;
+  salvar();
+  render();
+}
+
+function novoPost() {
+  let texto = document.getElementById("novoTexto").value;
+  let categoria = document.getElementById("novaCategoria").value;
+  let file = document.getElementById("imagem").files[0];
+  if (texto.trim() === "" && !file) return;
+
+  if (file) {
+    let reader = new FileReader();
+    reader.onload = function () {
+      criarPost(texto, categoria, reader.result);
+    };
+    reader.readAsDataURL(file);
+  } else {
+    criarPost(texto, categoria, null);
+  }
+}
+
+function criarPost(texto, categoria, imagem) {
+  posts.unshift({
+    texto: texto,
+    categoria: categoria,
+    autor: usuario,
+    likes: 0,
+    imagem: imagem
+  });
+  salvar();
+  render();
+  document.getElementById("novoTexto").value = "";
+  document.getElementById("imagem").value = "";
+}
+</script>
+
+</body>
+</html>
